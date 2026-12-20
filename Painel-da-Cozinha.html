@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>Bom Beef Burgers Sorocaba — Painel da Cozinha (Equipe)</title>
+<meta name="description" content="Painel interno da equipe da cozinha: pedidos, etapas de preparo e avisos simples ao cliente. Proposta demonstrativa.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#14100e; --panel:#1e1917; --panel2:#26201d; --line:#3a322e;
+  --txt:#fff7ed; --mut:#c9b8ab; --dim:#8f7f74;
+  --red:#c1272d; --red2:#e23a41; --amber:#f59e0b; --green:#2fbf71; --gray:#6b5f58;
+  --radius:16px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--txt);font-family:'Barlow',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button{font-family:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+
+/* ---------- tela de acesso ---------- */
+#gate{min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:20px;
+  background:radial-gradient(900px 500px at 50% -10%,#3a1712 0%,var(--bg) 60%)}
+.gate-card{width:100%;max-width:420px;background:var(--panel);border:1px solid var(--line);border-radius:24px;padding:28px 24px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.5)}
+.logo{width:76px;height:76px;margin:0 auto 14px;border-radius:20px;background:linear-gradient(145deg,var(--red2),#7d151b);
+  display:flex;align-items:center;justify-content:center;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:34px;letter-spacing:1px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 10px 24px rgba(193,39,45,.35)}
+.gate-card h1{font-family:'Barlow Condensed',sans-serif;font-size:30px;line-height:1.05;text-transform:uppercase;letter-spacing:.5px}
+.gate-card .sub{color:var(--amber);font-weight:700;font-size:14px;margin-top:4px;text-transform:uppercase;letter-spacing:2px}
+.gate-card p{color:var(--mut);font-size:15px;line-height:1.5;margin:14px 0 4px}
+.pin-dots{display:flex;gap:14px;justify-content:center;margin:20px 0 6px;min-height:18px}
+.pin-dots span{width:16px;height:16px;border-radius:50%;border:2px solid var(--dim);transition:.15s}
+.pin-dots span.on{background:var(--amber);border-color:var(--amber)}
+.pin-dots.erro{animation:shake .4s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.pin-msg{min-height:22px;color:var(--red2);font-weight:600;font-size:14px}
+.keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}
+.keypad button{min-height:62px;border-radius:14px;border:1px solid var(--line);background:var(--panel2);color:var(--txt);
+  font-family:'Barlow Condensed',sans-serif;font-size:28px;font-weight:600;transition:.12s}
+.keypad button:active{background:var(--red);transform:scale(.97)}
+.keypad .ghost{background:transparent;border-color:transparent;color:var(--mut);font-size:16px;font-family:'Barlow',sans-serif;font-weight:700}
+.demo-note{margin-top:18px;background:#2b2118;border:1px dashed #6b4d1f;color:#f5cf8f;border-radius:12px;padding:11px 13px;font-size:13.5px;line-height:1.5;text-align:left}
+.demo-note b{color:var(--amber)}
+
+/* ---------- painel ---------- */
+#painel{display:none}
+header{position:sticky;top:0;z-index:30;background:rgba(20,16,14,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.hwrap{max-width:1600px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.hlogo{width:44px;height:44px;border-radius:12px;background:linear-gradient(145deg,var(--red2),#7d151b);display:flex;align-items:center;justify-content:center;
+  font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:20px;flex:none}
+.htitle{line-height:1.1;margin-right:auto}
+.htitle b{font-family:'Barlow Condensed',sans-serif;font-size:22px;text-transform:uppercase;letter-spacing:.5px;display:block}
+.htitle span{color:var(--amber);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:2px}
+.clock{font-family:'Barlow Condensed',sans-serif;font-size:30px;font-weight:600;color:var(--txt);text-align:right;line-height:1}
+.clock small{display:block;font-family:'Barlow',sans-serif;font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:1.5px}
+.hbtn{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);color:var(--txt);font-weight:700;font-size:14px}
+.hbtn.sim{background:var(--red);border-color:var(--red);color:#fff}
+.hbtn.sim-mesa{background:var(--amber);border-color:var(--amber);color:#241a05}
+.hbtn:active{transform:scale(.97)}
+
+.stats{max-width:1600px;margin:0 auto;padding:14px 16px 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 16px}
+.stat b{font-family:'Barlow Condensed',sans-serif;font-size:34px;line-height:1;display:block}
+.stat span{color:var(--mut);font-size:12.5px;font-weight:600;text-transform:uppercase;letter-spacing:1px}
+.stat.s-red b{color:var(--red2)} .stat.s-amber b{color:var(--amber)} .stat.s-green b{color:var(--green)}
+
+/* filtro por origem + mapa das mesas do salão */
+.filtros{max-width:1600px;margin:0 auto;padding:14px 16px 0;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.filtros .rotulo{color:var(--mut);font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:1px;margin-right:2px}
+.filtro{min-height:44px;padding:0 18px;border-radius:99px;border:1px solid var(--line);background:var(--panel);color:var(--mut);font-weight:800;font-size:14.5px}
+.filtro b{font-family:'Barlow Condensed',sans-serif;font-size:17px;margin-left:4px}
+.filtro[aria-pressed="true"]{background:var(--amber);border-color:var(--amber);color:#241a05}
+.filtro:active{transform:scale(.97)}
+.mesas{max-width:1600px;margin:0 auto;padding:12px 16px 0;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.mesas .rotulo{color:var(--mut);font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:1px;margin-right:2px}
+.mesa-chip{min-width:58px;min-height:44px;padding:4px 8px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--dim);
+  font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:19px;line-height:1.05}
+.mesa-chip small{display:block;font-family:'Barlow',sans-serif;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.8px}
+.mesa-chip.ocupada{color:var(--txt);border-color:#8a6414;background:#2b2118}
+.mesa-chip.ocupada small{color:var(--amber)}
+.mesa-chip.pronta{border-color:#245c39;background:#12271a}
+.mesa-chip.pronta small{color:#7fe3ab}
+
+.stage-nav{display:none}
+.board{max-width:1600px;margin:0 auto;padding:16px;display:grid;grid-template-columns:repeat(4,1fr);gap:14px;align-items:start}
+.col{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;scroll-margin-top:84px}
+.col-head{display:flex;align-items:center;gap:9px;padding:13px 16px;border-bottom:1px solid var(--line)}
+.col-head .dot{width:12px;height:12px;border-radius:50%;flex:none}
+.col-head h2{font-family:'Barlow Condensed',sans-serif;font-size:21px;text-transform:uppercase;letter-spacing:1px;margin-right:auto}
+.col-head .count{font-family:'Barlow Condensed',sans-serif;font-size:20px;font-weight:700;background:var(--panel2);border:1px solid var(--line);border-radius:99px;padding:1px 12px}
+.col[data-stage="0"] .dot{background:var(--red2)} .col[data-stage="1"] .dot{background:var(--amber)}
+.col[data-stage="2"] .dot{background:var(--green)} .col[data-stage="3"] .dot{background:var(--gray)}
+.col[data-stage="0"]{border-top:4px solid var(--red)} .col[data-stage="1"]{border-top:4px solid var(--amber)}
+.col[data-stage="2"]{border-top:4px solid var(--green)} .col[data-stage="3"]{border-top:4px solid var(--gray)}
+.cards{padding:12px;display:flex;flex-direction:column;gap:12px;min-height:90px}
+.empty{color:var(--dim);text-align:center;padding:22px 8px;font-size:14.5px;border:1px dashed var(--line);border-radius:12px}
+
+.card{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:14px;animation:in .3s ease}
+@keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.card.novo{border-color:var(--red2);box-shadow:0 0 0 2px rgba(226,58,65,.45);animation:pulse 1s ease 3}
+@keyframes pulse{50%{box-shadow:0 0 0 6px rgba(226,58,65,.15)}}
+.card-top{display:flex;align-items:flex-start;gap:10px}
+.num{font-family:'Barlow Condensed',sans-serif;font-size:30px;font-weight:700;line-height:1}
+.who{margin-right:auto;line-height:1.25;min-width:0}
+.who b{font-size:16.5px;display:block}
+.who span{color:var(--mut);font-size:13px}
+.timer{font-family:'Barlow Condensed',sans-serif;font-size:26px;font-weight:700;line-height:1;text-align:right;flex:none}
+.timer small{display:block;font-family:'Barlow',sans-serif;font-size:10.5px;color:var(--dim);text-transform:uppercase;letter-spacing:1px;font-weight:700}
+.timer.ok{color:var(--green)} .timer.warn{color:var(--amber)} .timer.late{color:var(--red2)}
+.badges{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.badge{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;padding:4px 9px;border-radius:99px;border:1px solid var(--line);color:var(--mut)}
+.badge.entrega{background:#33241a;color:#f5b26b;border-color:#6b4d1f}
+.badge.retirada{background:#17301f;color:#7fe3ab;border-color:#245c39}
+.badge.pago{background:#17301f;color:#7fe3ab;border-color:#245c39}
+.badge.mesa{background:#2b2118;color:#f5cf8f;border-color:#8a6414}
+/* origem do pedido em destaque no topo do cartão */
+.origem{border-radius:11px;padding:9px 13px;margin-bottom:12px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.origem b{font-family:'Barlow Condensed',sans-serif;font-size:30px;font-weight:700;line-height:1;text-transform:uppercase;letter-spacing:1px}
+.origem span{font-size:12.5px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;opacity:.85}
+.origem.mesa{background:linear-gradient(120deg,#8a6414,#5c410c);color:#fff3d6}
+.origem.entrega{background:#33241a;color:#f5b26b}
+.origem.retirada{background:#17301f;color:#7fe3ab}
+.items{list-style:none;border-top:1px dashed var(--line);padding-top:10px;display:flex;flex-direction:column;gap:7px}
+.items li{font-size:15.5px;line-height:1.35}
+.items .q{font-family:'Barlow Condensed',sans-serif;font-weight:700;color:var(--amber);font-size:18px;margin-right:5px}
+.items .det{color:var(--mut);font-size:13.5px;display:block;padding-left:26px}
+.obs{margin-top:11px;background:#3a2a12;border:1px solid #8a6414;color:#ffd98a;border-radius:10px;padding:10px 12px;font-size:15px;font-weight:700;line-height:1.4}
+.obs::before{content:"⚠ OBS: "}
+.total{display:flex;justify-content:space-between;color:var(--mut);font-size:14px;margin-top:11px}
+.total b{color:var(--txt);font-size:16px}
+.advance{width:100%;min-height:56px;margin-top:12px;border:none;border-radius:12px;font-size:17px;font-weight:800;color:#fff;letter-spacing:.3px}
+.advance:active{transform:scale(.98)}
+.advance.a0{background:var(--amber);color:#241a05} .advance.a1{background:var(--green);color:#06230f}
+.advance.a2{background:var(--red)}
+.back{width:100%;min-height:40px;margin-top:8px;background:transparent;border:none;color:var(--dim);font-weight:700;font-size:13.5px}
+.done-info{color:var(--dim);font-size:13.5px;margin-top:10px;text-align:center}
+
+.history{max-width:1600px;margin:0 auto;padding:0 16px 8px}
+.history h2{font-family:'Barlow Condensed',sans-serif;font-size:22px;text-transform:uppercase;letter-spacing:1px;margin:8px 0 10px}
+.hist-list{display:flex;flex-direction:column;gap:8px}
+.hist-item{display:flex;gap:12px;flex-wrap:wrap;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:11px 16px;color:var(--mut);font-size:14.5px}
+.hist-item b{color:var(--txt)}
+.hist-item .right{margin-left:auto;font-weight:700;color:var(--green)}
+footer{max-width:1600px;margin:0 auto;padding:18px 16px calc(26px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));color:var(--dim);font-size:13.5px;line-height:1.6}
+footer b{color:var(--mut)}
+
+/* aviso discreto do que o cliente recebe */
+#toast{position:fixed;left:50%;bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));transform:translate(-50%,140%);
+  z-index:60;background:#0f2a1a;border:1px solid #2fbf71;color:#d8ffe9;border-radius:14px;padding:13px 18px;width:max-content;max-width:min(92vw,520px);
+  font-size:15px;line-height:1.45;box-shadow:0 18px 40px rgba(0,0,0,.55);transition:transform .35s ease;text-align:center}
+#toast.show{transform:translate(-50%,0)}
+#toast b{color:#7fe3ab}
+#banner{position:fixed;top:0;left:0;right:0;z-index:70;background:var(--red);color:#fff;text-align:center;font-weight:800;
+  font-size:17px;padding:13px 16px;transform:translateY(-110%);transition:transform .3s ease}
+#banner.show{transform:none}
+
+@media (max-width:1100px){.board{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:640px){
+  .board{grid-template-columns:1fr;padding:12px}
+  .stats{grid-template-columns:repeat(2,1fr);padding:12px 12px 0}
+  .clock{display:none}
+  .hbtn.sim,.hbtn.sim-mesa{flex:1 1 44%}
+  .filtros,.mesas{padding-left:12px;padding-right:12px}
+  .filtro{flex:1 1 40%;padding:0 8px}
+  .mesa-chip{flex:1 1 15%}
+  .stage-nav{display:flex;gap:8px;padding:12px 12px 0;flex-wrap:wrap}
+  .stage-nav a{flex:1 1 40%;text-align:center;text-decoration:none;color:var(--txt);background:var(--panel);border:1px solid var(--line);
+    border-radius:11px;padding:11px 4px;font-weight:800;font-size:13.5px;min-height:44px;display:flex;align-items:center;justify-content:center;gap:5px}
+  .stage-nav a b{font-family:'Barlow Condensed',sans-serif;font-size:17px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<div id="banner" role="alert"></div>
+
+<!-- ============ ACESSO DA EQUIPE ============ -->
+<section id="gate" aria-label="Acesso da equipe da cozinha">
+  <div class="gate-card">
+    <div class="logo" aria-hidden="true">BB</div>
+    <h1 id="gate-nome">Bom Beef Burgers Sorocaba</h1>
+    <div class="sub">Painel da cozinha · Equipe</div>
+    <p>Área interna da loja. Digite o PIN da equipe para ver os pedidos.</p>
+    <div class="pin-dots" id="pin-dots" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+    <div class="pin-msg" id="pin-msg" role="status"></div>
+    <div class="keypad" id="keypad"></div>
+    <div class="demo-note"><b>Proposta demonstrativa, não oficial.</b> PIN de demonstração: <b>1234</b>. Na versão real, o acesso é com login e senha próprios da loja, por um link privado que <b>nunca é divulgado ao cliente final</b> — o cliente só vê o cardápio digital (no salão, pelo QR Code da mesa) e recebe mensagens simples do andamento. Pedidos das mesas chegam aqui identificados: <b>Mesa 01 a Mesa 10</b>.</div>
+  </div>
+</section>
+
+<!-- ============ PAINEL DA COZINHA ============ -->
+<main id="painel">
+  <header>
+    <div class="hwrap">
+      <div class="hlogo" aria-hidden="true">BB</div>
+      <div class="htitle"><b id="h-nome">Bom Beef Burgers Sorocaba</b><span>Cozinha · uso interno</span></div>
+      <div class="clock"><span id="clock">--:--</span><small id="clock-dia"></small></div>
+      <button class="hbtn" id="btn-som" type="button" aria-pressed="true">🔔 Som ligado</button>
+      <button class="hbtn sim" id="btn-simular" type="button">＋ Simular pedido chegando</button>
+      <button class="hbtn sim-mesa" id="btn-simular-mesa" type="button">🪑 Simular pedido da mesa</button>
+      <button class="hbtn" id="btn-sair" type="button">Bloquear</button>
+    </div>
+  </header>
+
+  <section class="stats" aria-label="Resumo do movimento">
+    <div class="stat s-red"><b id="st-recebidos">0</b><span>Recebidos</span></div>
+    <div class="stat s-amber"><b id="st-preparo">0</b><span>Em preparo</span></div>
+    <div class="stat s-green"><b id="st-prontos">0</b><span>Prontos</span></div>
+    <div class="stat"><b id="st-media">—</b><span>Tempo médio de preparo</span></div>
+    <div class="stat s-amber"><b id="st-mesas">0/10</b><span>Mesas com pedido aberto</span></div>
+    <div class="stat"><b id="st-hoje">0</b><span>Entregues nesta sessão</span></div>
+  </section>
+
+  <nav class="filtros" id="filtros" aria-label="Filtrar pedidos por origem">
+    <span class="rotulo">Origem:</span>
+    <button type="button" class="filtro" data-filtro="todos" aria-pressed="true">Todos<b data-count="todos">0</b></button>
+    <button type="button" class="filtro" data-filtro="mesa" aria-pressed="false">🪑 Mesas<b data-count="mesa">0</b></button>
+    <button type="button" class="filtro" data-filtro="entrega" aria-pressed="false">🛵 Delivery<b data-count="entrega">0</b></button>
+    <button type="button" class="filtro" data-filtro="retirada" aria-pressed="false">🏪 Retirada<b data-count="retirada">0</b></button>
+  </nav>
+
+  <section class="mesas" id="mesas" aria-label="Mesas do salão"></section>
+
+  <nav class="stage-nav" id="stage-nav" aria-label="Ir para a etapa"></nav>
+  <section class="board" id="board" aria-label="Quadro de pedidos da cozinha"></section>
+
+  <section class="history" id="history-wrap" hidden>
+    <h2>Histórico da sessão</h2>
+    <div class="hist-list" id="hist-list"></div>
+  </section>
+
+  <footer id="rodape"></footer>
+</main>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* =====================================================================
+   CONFIG DO CLIENTE — troque só este bloco para adaptar a outro cliente.
+   Nada do cliente final aparece aqui: este painel é só da equipe.
+   ===================================================================== */
+var CONFIG = {
+  /* ---- MARCA (logo oficial não enviada: monograma BB provisório;
+          cores são proposta visual, a confirmar com a identidade oficial) ---- */
+  marca: { nome: "Bom Beef Burgers Sorocaba", monograma: "BB",
+           slogan: "A hamburgueria do Netão — gourmet + qualidade" },
+
+  /* ---- LOJA (dados reais do cadastro no Google, prints de 20/12/2026) ---- */
+  loja: { bairro: "Campolim", cidade: "Sorocaba",
+          endereco: "Avenida Antônio Carlos Comitre, 490, Campolim, Sorocaba - SP",
+          telefone: "(15) 3142-6624", nota: "4,8", avaliacoes: "3.112" },
+
+  /* ---- COZINHA ---- */
+  cozinha: {
+    pinDemonstrativo: "1234",   /* TROCAR na versão real: login + senha da loja */
+    etapas: ["Recebidos", "Em preparo", "Prontos", "Entregue"],
+    alertaAmareloMin: 10,       /* relógio fica amarelo a partir daqui */
+    alertaVermelhoMin: 20,      /* relógio fica vermelho a partir daqui */
+    somNovoPedido: true
+  },
+
+  /* ---- MESAS DO SALÃO (QR Code em cada mesa) ----
+     Cada mesa tem um QR Code próprio que abre o cardápio digital já
+     identificado (?mesa=1 até ?mesa=10). O pedido feito por ele chega
+     neste painel como "MESA 03 — consumo no local", sem taxa de entrega
+     e sem endereço. Para outro cliente, troque só o total de mesas. */
+  mesas: {
+    totalMesas: 10,              /* quantidade de mesas do salão */
+    rotulo: "Mesa",              /* como a mesa é chamada na tela */
+    consumoNoLocal: "Consumo no local"
+  },
+
+  /* ---- MENSAGENS QUE O CLIENTE RECEBE (só isso, nada do processo interno) ---- */
+  mensagensCliente: {
+    recebido: "Pedido recebido",
+    emPreparo: "Seu pedido está em andamento",
+    prontoRetirada: "Seu pedido está pronto para retirada",
+    prontoEntrega: "Seu pedido está pronto e vai sair para entrega",
+    prontoMesa: "Seu pedido está pronto — já levamos até a {mesa}",
+    entregue: "Pedido entregue. Bom apetite!",
+    entregueMesa: "Pedido entregue na {mesa}. Bom apetite!",
+    saiuEntrega: "Seu pedido saiu para entrega"
+  }
+};
+
+/* Pedidos de EXEMPLO para demonstração (itens e preços ilustrativos,
+   cardápio real ainda não enviado pelo cliente). */
+var EXEMPLOS = [
+  { cliente:"Mariana S.", tipo:"entrega", bairro:"Campolim", pagamento:"Cartão na entrega", pago:false,
+    itens:[{q:1,n:"Burger Especial da Casa",det:"Ao ponto · + bacon · + cheddar"},{q:1,n:"Batata frita grande",det:"Com páprica"}],
+    obs:"Sem cebola, por favor", total:68.80, minAtras:3 },
+  { cliente:"Carlos E.", tipo:"retirada", bairro:"", pagamento:"Pix", pago:true,
+    itens:[{q:2,n:"Burger Clássico",det:"Bem passado"},{q:2,n:"Refrigerante lata",det:"Guaraná"}],
+    obs:"", total:74.00, minAtras:7 },
+  { cliente:"Juliana R.", tipo:"entrega", bairro:"Jardim Isaura", pagamento:"Vale-refeição", pago:false,
+    itens:[{q:1,n:"Burger Duplo Smash",det:"Ao ponto · + queijo extra"},{q:1,n:"Onion rings",det:""}],
+    obs:"Ponto da carne bem passado no segundo lanche", total:59.90, minAtras:12 },
+  { cliente:"Roberto A.", tipo:"entrega", bairro:"Campolim", pagamento:"Cartão de crédito", pago:true,
+    itens:[{q:3,n:"Burger Clássico",det:"1 mal passado · 2 ao ponto"},{q:1,n:"Batata frita grande",det:""}],
+    obs:"Interfone não funciona, ligar ao chegar", total:132.70, minAtras:16 },
+  { cliente:"Fernanda L.", tipo:"retirada", bairro:"", pagamento:"Pix", pago:true,
+    itens:[{q:1,n:"Burger Especial da Casa",det:"Ao ponto"}],
+    obs:"", total:42.90, minAtras:24 },
+  /* pedidos do salão, feitos pelo QR Code da mesa (sem taxa, sem endereço) */
+  { cliente:"Rafael T.", tipo:"mesa", mesa:3, bairro:"", pagamento:"Pagar no caixa", pago:false,
+    itens:[{q:2,n:"Burger Especial da Casa",det:"Ao ponto · + bacon"},{q:1,n:"Batata frita grande",det:"Para dividir"},{q:2,n:"Refrigerante lata",det:"Coca-Cola"}],
+    obs:"Um lanche sem queijo", total:118.60, minAtras:2 },
+  { cliente:"Patrícia M.", tipo:"mesa", mesa:7, bairro:"", pagamento:"Pix", pago:true,
+    itens:[{q:1,n:"Burger Duplo Smash",det:"Bem passado"},{q:1,n:"Milk-shake de morango",det:""}],
+    obs:"", total:63.80, minAtras:9 },
+  { cliente:"Família Souza", tipo:"mesa", mesa:1, bairro:"", pagamento:"Cartão no caixa", pago:false,
+    itens:[{q:3,n:"Burger Clássico",det:"2 ao ponto · 1 bem passado"},{q:1,n:"Onion rings",det:""}],
+    obs:"Cadeira de bebê na mesa", total:121.60, minAtras:14 }
+];
+var POOL_SIMULACAO = [
+  { cliente:"Thiago M.", tipo:"entrega", bairro:"Jardim Judith", pagamento:"Pix", pago:true,
+    itens:[{q:1,n:"Burger Duplo Smash",det:"Ao ponto · + bacon"},{q:1,n:"Milk-shake de chocolate",det:""}],
+    obs:"Sem picles", total:71.80 },
+  { cliente:"Beatriz C.", tipo:"retirada", bairro:"", pagamento:"Cartão na retirada", pago:false,
+    itens:[{q:2,n:"Burger Especial da Casa",det:"Ao ponto"},{q:1,n:"Batata frita grande",det:""}],
+    obs:"", total:104.70 },
+  { cliente:"André P.", tipo:"entrega", bairro:"Campolim", pagamento:"Vale-refeição", pago:false,
+    itens:[{q:1,n:"Burger Clássico",det:"Bem passado · + ovo"},{q:1,n:"Refrigerante lata",det:"Coca-Cola"}],
+    obs:"Capricha no molho da casa", total:48.40 },
+  { cliente:"Camila D.", tipo:"entrega", bairro:"Jardim América", pagamento:"Pix", pago:true,
+    itens:[{q:4,n:"Burger Clássico",det:"Todos ao ponto"},{q:2,n:"Batata frita grande",det:""}],
+    obs:"É aniversário, capricha!", total:171.60 },
+  { cliente:"Lucas F.", tipo:"mesa", bairro:"", pagamento:"Pix", pago:true,
+    itens:[{q:1,n:"Burger Especial da Casa",det:"Ao ponto · + cheddar"},{q:1,n:"Batata frita grande",det:""}],
+    obs:"", total:61.80 },
+  { cliente:"Aline R.", tipo:"mesa", bairro:"", pagamento:"Pagar no caixa", pago:false,
+    itens:[{q:2,n:"Burger Clássico",det:"Ao ponto"},{q:2,n:"Suco natural de laranja",det:"Sem açúcar"}],
+    obs:"Um suco sem gelo", total:83.60 }
+];
+/* Pedidos usados pelo botão "Simular pedido da mesa":
+   a mesa é sorteada na sequência de 01 até o total de mesas. */
+var POOL_MESA = [
+  { cliente:"Diego H.", tipo:"mesa", bairro:"", pagamento:"Pix", pago:true,
+    itens:[{q:1,n:"Burger Duplo Smash",det:"Ao ponto · + bacon"},{q:1,n:"Refrigerante lata",det:"Guaraná"}],
+    obs:"", total:56.90 },
+  { cliente:"Vanessa K.", tipo:"mesa", bairro:"", pagamento:"Pagar no caixa", pago:false,
+    itens:[{q:2,n:"Burger Especial da Casa",det:"1 ao ponto · 1 bem passado"},{q:1,n:"Onion rings",det:""}],
+    obs:"Molho da casa à parte", total:103.70 },
+  { cliente:"Grupo do futebol", tipo:"mesa", bairro:"", pagamento:"Cartão no caixa", pago:false,
+    itens:[{q:5,n:"Burger Clássico",det:"Todos ao ponto"},{q:2,n:"Batata frita grande",det:"Com cheddar e bacon"}],
+    obs:"Contas separadas no caixa", total:213.50 },
+  { cliente:"Marcos V.", tipo:"mesa", bairro:"", pagamento:"Pix", pago:true,
+    itens:[{q:1,n:"Burger Clássico",det:"Mal passado"},{q:1,n:"Milk-shake de chocolate",det:""}],
+    obs:"Sem tomate", total:54.80 }
+];
+/* ======================= fim da configuração ======================= */
+
+var pedidos = [], historico = [], proximoNumero = 1048, poolIdx = 0, poolMesaIdx = 0;
+var filtroOrigem = "todos";   /* todos | mesa | entrega | retirada */
+var somLigado = CONFIG.cozinha.somNovoPedido, audioCtx = null, toastTimer = null;
+var CHAVE_FILA_COZINHA = "pedidos-cozinha-v1";
+
+function $(id){ return document.getElementById(id); }
+function dinheiro(v){ return "R$ " + v.toFixed(2).replace(".", ","); }
+function horaDe(ts){ var d = new Date(ts); return ("0"+d.getHours()).slice(-2) + ":" + ("0"+d.getMinutes()).slice(-2); }
+function minutosDesde(ts){ return Math.max(0, Math.floor((Date.now() - ts) / 60000)); }
+function relogio(ts){
+  var s = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+  var m = Math.floor(s / 60), seg = s % 60;
+  return m + ":" + ("0" + seg).slice(-2);
+}
+function rotuloMesa(n){ return CONFIG.mesas.rotulo + " " + ("0" + n).slice(-2); }
+function origemTitulo(p){
+  if (p.tipo === "mesa") return "🪑 " + rotuloMesa(p.mesa);
+  if (p.tipo === "entrega") return "🛵 Delivery";
+  return "🏪 Retirada";
+}
+function origemDetalhe(p){
+  if (p.tipo === "mesa") return CONFIG.mesas.consumoNoLocal + " · QR Code da mesa";
+  if (p.tipo === "entrega") return p.bairro ? "Entrega · " + p.bairro : "Entrega";
+  return "Retirada no balcão";
+}
+function passaFiltro(p){ return filtroOrigem === "todos" || p.tipo === filtroOrigem; }
+function classeTimer(ts){
+  var m = minutosDesde(ts);
+  if (m >= CONFIG.cozinha.alertaVermelhoMin) return "late";
+  if (m >= CONFIG.cozinha.alertaAmareloMin) return "warn";
+  return "ok";
+}
+
+/* ---------- som de novo pedido ---------- */
+function bip(){
+  if (!somLigado) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    [0, 0.22, 0.44].forEach(function(atraso){
+      var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = "sine"; o.frequency.value = 880;
+      g.gain.setValueAtTime(0.0001, audioCtx.currentTime + atraso);
+      g.gain.exponentialRampToValueAtTime(0.25, audioCtx.currentTime + atraso + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + atraso + 0.2);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(audioCtx.currentTime + atraso); o.stop(audioCtx.currentTime + atraso + 0.22);
+    });
+  } catch (e) { /* sem som neste aparelho */ }
+}
+
+/* ---------- avisos ---------- */
+function mostrarToast(html){
+  var t = $("toast"); t.innerHTML = html; t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 4200);
+}
+function mostrarBanner(texto){
+  var b = $("banner"); b.textContent = texto; b.classList.add("show");
+  setTimeout(function(){ b.classList.remove("show"); }, 3500);
+}
+function avisarCliente(pedido, etapa){
+  var m = CONFIG.mensagensCliente, msg = null;
+  if (etapa === 0) msg = m.recebido;
+  else if (etapa === 1) msg = m.emPreparo;
+  else if (etapa === 2) msg = pedido.tipo === "mesa" ? m.prontoMesa.replace("{mesa}", rotuloMesa(pedido.mesa))
+    : pedido.tipo === "entrega" ? m.prontoEntrega : m.prontoRetirada;
+  else if (etapa === 3) msg = pedido.tipo === "mesa" ? m.entregueMesa.replace("{mesa}", rotuloMesa(pedido.mesa))
+    : pedido.tipo === "entrega" ? m.saiuEntrega : m.entregue;
+  var quem = pedido.tipo === "mesa" ? "cliente da <b>" + rotuloMesa(pedido.mesa) + "</b>" : "cliente <b>" + pedido.cliente + "</b>";
+  if (msg) mostrarToast("📩 O " + quem + " recebe só isto: “<b>" + msg + "</b>”<br><small>Ele não vê fila, relógios nem o processo da cozinha.</small>");
+}
+
+/* ---------- pedidos ---------- */
+function novoPedido(dados, etapa, minAtras){
+  var agora = Date.now();
+  if (dados.id){
+    var existente = pedidos.concat(historico).filter(function(p){ return p.pedidoId === dados.id; })[0];
+    if (existente) return existente;
+  }
+  var numero = dados.numero
+    ? parseInt(String(dados.numero).replace(/\D/g, ""), 10)
+    : proximoNumero++;
+  if (!numero || isNaN(numero)) numero = proximoNumero++;
+  while (pedidos.concat(historico).some(function(p){ return p.numero === numero; }))
+    numero = proximoNumero++;
+  var p = {
+    numero: numero, pedidoId: dados.id || null, cliente: dados.cliente, tipo: dados.tipo, mesa: dados.mesa || null, bairro: dados.bairro,
+    pagamento: dados.pagamento, pago: dados.pago, itens: dados.itens, obs: dados.obs,
+    total: dados.total, etapa: etapa,
+    recebidoEm: agora - (minAtras || 0) * 60000,
+    novo: false
+  };
+  pedidos.push(p);
+  return p;
+}
+function processarFilaCozinha(){
+  try {
+    var fila = JSON.parse(localStorage.getItem(CHAVE_FILA_COZINHA) || "[]");
+    if (!Array.isArray(fila)) throw new Error("A fila de pedidos da cozinha está inválida.");
+    if (!fila.length) return;
+    fila.forEach(function(dados){
+      var p = novoPedido(dados, 0, 0);
+      if (p.pedidoId === dados.id) anunciarNovoPedido(p);
+    });
+    localStorage.removeItem(CHAVE_FILA_COZINHA);
+  } catch (e) {
+    console.error("Não foi possível carregar os pedidos enviados pelo cardápio.", e);
+    mostrarToast("⚠️ Não foi possível carregar os pedidos enviados pelo cardápio.");
+  }
+}
+function semearExemplos(){
+  pedidos = []; historico = []; proximoNumero = 1048; filtroOrigem = "todos";
+  novoPedido(EXEMPLOS[7], 2, EXEMPLOS[7].minAtras);  /* Mesa 01 pronta para levar */
+  novoPedido(EXEMPLOS[4], 2, EXEMPLOS[4].minAtras);  /* pronto aguardando retirada */
+  novoPedido(EXEMPLOS[3], 1, EXEMPLOS[3].minAtras);  /* em preparo, relógio amarelo */
+  novoPedido(EXEMPLOS[6], 1, EXEMPLOS[6].minAtras);  /* Mesa 07 em preparo */
+  novoPedido(EXEMPLOS[2], 1, EXEMPLOS[2].minAtras);
+  novoPedido(EXEMPLOS[1], 0, EXEMPLOS[1].minAtras);
+  novoPedido(EXEMPLOS[0], 0, EXEMPLOS[0].minAtras);
+  novoPedido(EXEMPLOS[5], 0, EXEMPLOS[5].minAtras);  /* Mesa 03 recém-chegada pelo QR Code */
+  pedidos.sort(function(a,b){ return a.numero - b.numero; });
+}
+function anunciarNovoPedido(p){
+  p.novo = true;
+  bip();
+  mostrarBanner("🔔 Novo pedido #" + p.numero + " — " + origemTitulo(p).replace(/^\S+\s/, "") + " · " + p.cliente);
+  render();
+  avisarCliente(p, 0);
+  setTimeout(function(){ p.novo = false; render(); }, 6000);
+}
+function simularPedido(){
+  var dados = POOL_SIMULACAO[poolIdx % POOL_SIMULACAO.length]; poolIdx++;
+  if (dados.tipo === "mesa") dados = Object.assign({}, dados, { mesa: (poolIdx % CONFIG.mesas.totalMesas) + 1 });
+  anunciarNovoPedido(novoPedido(dados, 0, 0));
+}
+function simularPedidoMesa(){
+  var base = POOL_MESA[poolMesaIdx % POOL_MESA.length];
+  var mesa = (poolMesaIdx % CONFIG.mesas.totalMesas) + 1;  /* Mesa 01 até Mesa 10, na sequência */
+  poolMesaIdx++;
+  anunciarNovoPedido(novoPedido(Object.assign({}, base, { mesa: mesa }), 0, 0));
+}
+function avancar(numero){
+  var p = pedidos.filter(function(x){ return x.numero === numero; })[0];
+  if (!p || p.etapa >= 3) return;
+  p.etapa++; p.novo = false;
+  if (p.etapa === 3){
+    p.finalizadoEm = Date.now();
+    p.preparoMin = Math.max(1, Math.round((p.finalizadoEm - p.recebidoEm) / 60000));
+    historico.unshift(p);
+    pedidos = pedidos.filter(function(x){ return x.numero !== numero; });
+  }
+  render();
+  avisarCliente(p, p.etapa);
+}
+function voltar(numero){
+  var p = pedidos.filter(function(x){ return x.numero === numero; })[0];
+  if (!p || p.etapa === 0) return;
+  p.etapa--;
+  render();
+  mostrarToast("Pedido #" + p.numero + " voltou para <b>" + CONFIG.cozinha.etapas[p.etapa] + "</b>. Nenhuma mensagem nova é enviada ao cliente.");
+}
+
+/* ---------- desenho da tela ---------- */
+function rotuloBotao(p){
+  if (p.etapa === 0) return "▶ Começar preparo";
+  if (p.etapa === 1) return "✓ Marcar como pronto";
+  if (p.etapa === 2) return p.tipo === "mesa" ? "✓ Entregue na mesa"
+    : p.tipo === "entrega" ? "🛵 Saiu para entrega" : "✓ Cliente retirou";
+  return "";
+}
+function cardHTML(p){
+  var itens = p.itens.map(function(i){
+    return "<li><span class='q'>" + i.q + "×</span>" + i.n +
+      (i.det ? "<span class='det'>" + i.det + "</span>" : "") + "</li>";
+  }).join("");
+  return "<article class='card" + (p.novo ? " novo" : "") + "'>" +
+    "<div class='origem " + p.tipo + "'><b>" + origemTitulo(p) + "</b><span>" + origemDetalhe(p) + "</span></div>" +
+    "<div class='card-top'><div class='num'>#" + p.numero + "</div>" +
+    "<div class='who'><b>" + p.cliente + "</b><span>pediu às " + horaDe(p.recebidoEm) + "</span></div>" +
+    "<div class='timer " + classeTimer(p.recebidoEm) + "' data-timer='" + p.recebidoEm + "'><span>" + relogio(p.recebidoEm) + "</span><small>esperando</small></div></div>" +
+    "<div class='badges'><span class='badge'>" + p.pagamento + "</span>" +
+    (p.pago ? "<span class='badge pago'>Pago</span>" : "<span class='badge'>Cobrar</span>") +
+    (p.tipo === "mesa" ? "<span class='badge mesa'>Sem taxa de entrega</span>" : "") + "</div>" +
+    "<ul class='items'>" + itens + "</ul>" +
+    (p.obs ? "<div class='obs'>" + p.obs + "</div>" : "") +
+    "<div class='total'><span>" + (p.tipo === "mesa" ? "Total (consumo no local)" : "Total do pedido") + "</span><b>" + dinheiro(p.total) + "</b></div>" +
+    "<button type='button' class='advance a" + p.etapa + "' data-avancar='" + p.numero + "'>" + rotuloBotao(p) + "</button>" +
+    (p.etapa > 0 ? "<button type='button' class='back' data-voltar='" + p.numero + "'>↩ voltar etapa</button>" : "") +
+    "</article>";
+}
+function render(){
+  var etapas = CONFIG.cozinha.etapas;
+  var histFiltrado = historico.filter(passaFiltro);
+  $("board").innerHTML = etapas.map(function(nome, etapa){
+    var daEtapa = pedidos.filter(function(p){ return p.etapa === etapa && passaFiltro(p); })
+                         .sort(function(a,b){ return a.recebidoEm - b.recebidoEm; });
+    var corpo;
+    if (etapa === 3){
+      corpo = histFiltrado.length
+        ? histFiltrado.slice(0, 6).map(function(p){
+            return "<article class='card'><div class='origem " + p.tipo + "'><b>" + origemTitulo(p) + "</b><span>" + origemDetalhe(p) + "</span></div>" +
+              "<div class='card-top'><div class='num'>#" + p.numero + "</div>" +
+              "<div class='who'><b>" + p.cliente + "</b><span>" + (p.tipo === "mesa" ? "Entregue na mesa" : "Finalizado") + "</span></div></div>" +
+              "<div class='done-info'>Finalizado às " + horaDe(p.finalizadoEm) + " · preparo de " + p.preparoMin + " min</div></article>";
+          }).join("")
+        : "<div class='empty'>Nenhum pedido finalizado" + (filtroOrigem === "todos" ? " ainda." : " neste filtro.") + "</div>";
+    } else {
+      corpo = daEtapa.length ? daEtapa.map(cardHTML).join("")
+        : "<div class='empty'>Nenhum pedido aqui" + (filtroOrigem === "todos" ? "." : " neste filtro.") + "</div>";
+    }
+    var qtd = etapa === 3 ? histFiltrado.length : daEtapa.length;
+    return "<section class='col' data-stage='" + etapa + "' id='col-" + etapa + "'>" +
+      "<div class='col-head'><span class='dot'></span><h2>" + nome + "</h2><span class='count'>" + qtd + "</span></div>" +
+      "<div class='cards'>" + corpo + "</div></section>";
+  }).join("");
+
+  $("stage-nav").innerHTML = etapas.map(function(nome, etapa){
+    var qtd = etapa === 3 ? histFiltrado.length
+      : pedidos.filter(function(p){ return p.etapa === etapa && passaFiltro(p); }).length;
+    return "<a href='#col-" + etapa + "'>" + nome + " <b>" + qtd + "</b></a>";
+  }).join("");
+
+  /* filtro por origem: contadores e botão ativo */
+  var botoesFiltro = document.querySelectorAll("[data-filtro]");
+  for (var i = 0; i < botoesFiltro.length; i++){
+    var f = botoesFiltro[i].getAttribute("data-filtro");
+    botoesFiltro[i].setAttribute("aria-pressed", String(f === filtroOrigem));
+    botoesFiltro[i].querySelector("[data-count]").textContent =
+      pedidos.filter(function(p){ return f === "todos" || p.tipo === f; }).length;
+  }
+
+  /* mapa das mesas do salão: livre, com pedido aberto ou pronta */
+  var mesasHtml = "<span class='rotulo'>🪑 Mesas do salão (QR Code):</span>";
+  for (var m = 1; m <= CONFIG.mesas.totalMesas; m++){
+    var daMesa = pedidos.filter(function(p){ return p.tipo === "mesa" && p.mesa === m; });
+    var pronta = daMesa.some(function(p){ return p.etapa === 2; });
+    var estado = !daMesa.length ? "livre" : pronta ? "pronta!" : daMesa.length + (daMesa.length > 1 ? " pedidos" : " pedido");
+    mesasHtml += "<button type='button' class='mesa-chip" + (daMesa.length ? " ocupada" : "") + (pronta ? " pronta" : "") +
+      "' data-mesa-chip='" + m + "' aria-label='" + rotuloMesa(m) + ": " + estado + "'>" +
+      ("0" + m).slice(-2) + "<small>" + estado + "</small></button>";
+  }
+  $("mesas").innerHTML = mesasHtml;
+
+  $("st-recebidos").textContent = pedidos.filter(function(p){ return p.etapa === 0; }).length;
+  $("st-preparo").textContent = pedidos.filter(function(p){ return p.etapa === 1; }).length;
+  $("st-prontos").textContent = pedidos.filter(function(p){ return p.etapa === 2; }).length;
+  var mesasOcupadas = {};
+  pedidos.forEach(function(p){ if (p.tipo === "mesa") mesasOcupadas[p.mesa] = true; });
+  $("st-mesas").textContent = Object.keys(mesasOcupadas).length + "/" + CONFIG.mesas.totalMesas;
+  $("st-hoje").textContent = historico.length;
+  $("st-media").textContent = historico.length
+    ? Math.round(historico.reduce(function(s,p){ return s + p.preparoMin; }, 0) / historico.length) + " min"
+    : "—";
+
+  $("history-wrap").hidden = historico.length === 0;
+  $("hist-list").innerHTML = historico.map(function(p){
+    return "<div class='hist-item'><b>#" + p.numero + "</b><span>" + p.cliente + "</span>" +
+      "<span>" + origemTitulo(p) + (p.tipo === "entrega" && p.bairro ? " · " + p.bairro : "") + "</span>" +
+      "<span>" + dinheiro(p.total) + "</span>" +
+      "<span class='right'>✓ " + horaDe(p.finalizadoEm) + " · " + p.preparoMin + " min</span></div>";
+  }).join("");
+}
+
+/* relógios ao vivo, sem redesenhar os cartões */
+setInterval(function(){
+  var els = document.querySelectorAll("[data-timer]");
+  for (var i = 0; i < els.length; i++){
+    var ts = Number(els[i].getAttribute("data-timer"));
+    els[i].firstChild.textContent = relogio(ts);
+    els[i].className = "timer " + classeTimer(ts);
+  }
+  var d = new Date();
+  $("clock").textContent = horaDe(d.getTime());
+  $("clock-dia").textContent = d.toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "short" });
+}, 1000);
+
+/* ---------- acesso da equipe (PIN demonstrativo) ---------- */
+var pinDigitado = "";
+function desenharPin(){
+  var dots = $("pin-dots").children;
+  for (var i = 0; i < dots.length; i++) dots[i].className = i < pinDigitado.length ? "on" : "";
+}
+function teclaPin(tecla){
+  if (tecla === "apagar") pinDigitado = pinDigitado.slice(0, -1);
+  else if (tecla === "limpar") pinDigitado = "";
+  else if (pinDigitado.length < 4) pinDigitado += tecla;
+  $("pin-msg").textContent = "";
+  desenharPin();
+  if (pinDigitado.length === 4){
+    if (pinDigitado === CONFIG.cozinha.pinDemonstrativo) entrar();
+    else {
+      $("pin-dots").classList.add("erro");
+      $("pin-msg").textContent = "PIN incorreto. Tente de novo.";
+      setTimeout(function(){ pinDigitado = ""; desenharPin(); $("pin-dots").classList.remove("erro"); }, 450);
+    }
+  }
+}
+function entrar(){
+  pinDigitado = ""; desenharPin();
+  $("gate").style.display = "none";
+  $("painel").style.display = "block";
+  semearExemplos();
+  processarFilaCozinha();
+  render();
+  window.scrollTo(0, 0);
+  mostrarToast("Painel da cozinha aberto. Pedidos enviados pelo cardápio chegam aqui automaticamente; os pedidos de exemplo continuam disponíveis para testar.");
+}
+function bloquear(){
+  $("painel").style.display = "none";
+  $("gate").style.display = "flex";
+  pinDigitado = ""; desenharPin();
+}
+
+/* ---------- montagem ---------- */
+(function init(){
+  document.title = CONFIG.marca.nome + " — Painel da Cozinha (Equipe)";
+  $("gate-nome").textContent = CONFIG.marca.nome;
+  $("h-nome").textContent = CONFIG.marca.nome;
+  $("rodape").innerHTML =
+    "<b>Painel interno da equipe — proposta demonstrativa, não oficial.</b> " +
+    CONFIG.marca.nome + " · " + CONFIG.loja.endereco + " · " + CONFIG.loja.telefone +
+    " · ★ " + CONFIG.loja.nota + " (" + CONFIG.loja.avaliacoes + " avaliações no Google). " +
+    "Logo e cores oficiais ainda não enviados (monograma " + CONFIG.marca.monograma + " provisório); pedidos de exemplo são usados apenas para demonstração. " +
+    "Salão com <b>" + CONFIG.mesas.totalMesas + " mesas</b>, cada uma com seu QR Code identificador (" + rotuloMesa(1) + " a " + rotuloMesa(CONFIG.mesas.totalMesas) + "): " +
+    "o cliente lê o QR Code, abre o cardápio no celular já identificado pela mesa e o pedido cai aqui como consumo no local, sem taxa de entrega. " +
+    "Na versão real, este painel fica em link privado com login da loja, sincronizado em tempo real com o cardápio digital do cliente — " +
+    "o cliente final nunca vê esta tela, só recebe as mensagens simples de andamento.";
+
+  var teclas = ["1","2","3","4","5","6","7","8","9","limpar","0","apagar"];
+  $("keypad").innerHTML = teclas.map(function(t){
+    if (t === "limpar") return "<button type='button' class='ghost' data-pin='limpar'>Limpar</button>";
+    if (t === "apagar") return "<button type='button' class='ghost' data-pin='apagar' aria-label='Apagar último número'>⌫</button>";
+    return "<button type='button' data-pin='" + t + "'>" + t + "</button>";
+  }).join("");
+  $("keypad").addEventListener("click", function(e){
+    var b = e.target.closest("[data-pin]"); if (b) teclaPin(b.getAttribute("data-pin"));
+  });
+  document.addEventListener("keydown", function(e){
+    if ($("gate").style.display === "none") return;
+    if (/^[0-9]$/.test(e.key)) teclaPin(e.key);
+    else if (e.key === "Backspace") teclaPin("apagar");
+  });
+
+  $("board").addEventListener("click", function(e){
+    var a = e.target.closest("[data-avancar]"), v = e.target.closest("[data-voltar]");
+    if (a) avancar(Number(a.getAttribute("data-avancar")));
+    else if (v) voltar(Number(v.getAttribute("data-voltar")));
+  });
+  $("btn-simular").addEventListener("click", simularPedido);
+  $("btn-simular-mesa").addEventListener("click", simularPedidoMesa);
+  window.addEventListener("storage", function(e){
+    if (e.key === CHAVE_FILA_COZINHA && $("gate").style.display === "none")
+      processarFilaCozinha();
+  });
+  $("filtros").addEventListener("click", function(e){
+    var b = e.target.closest("[data-filtro]"); if (!b) return;
+    filtroOrigem = b.getAttribute("data-filtro");
+    render();
+  });
+  $("mesas").addEventListener("click", function(e){
+    if (!e.target.closest("[data-mesa-chip]")) return;
+    filtroOrigem = "mesa";
+    render();
+    $("board").scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+  $("btn-sair").addEventListener("click", bloquear);
+  $("btn-som").addEventListener("click", function(){
+    somLigado = !somLigado;
+    this.textContent = somLigado ? "🔔 Som ligado" : "🔕 Som desligado";
+    this.setAttribute("aria-pressed", String(somLigado));
+    if (somLigado) bip();
+  });
+})();
+</script>
+</body>
+</html>
