@@ -709,7 +709,7 @@ function montarSacola(){
    pedido no painel privado dela.                                  */
 var pedidoAtual = null;
 var CHAVE_FILA_COZINHA = "pedidos-cozinha-v1";
-function enviarPedidoCozinha(p){
+async function enviarPedidoCozinha(p){
   var dados = {
     id: p.id,
     numero: p.numero,
@@ -726,12 +726,15 @@ function enviarPedidoCozinha(p){
     total: p.total,
     recebidoEm: Date.now()
   };
-  var fila = JSON.parse(localStorage.getItem(CHAVE_FILA_COZINHA) || "[]");
-  if (!Array.isArray(fila)) throw new Error("A fila de pedidos da cozinha está inválida.");
-  fila.push(dados);
-  localStorage.setItem(CHAVE_FILA_COZINHA, JSON.stringify(fila));
+  var resposta = await fetch("/api/pedidos", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(dados)
+  });
+  if (!resposta.ok) throw new Error("O servidor da cozinha recusou o pedido.");
+  localStorage.setItem(CHAVE_FILA_COZINHA, JSON.stringify([dados]));
 }
-function enviarPedido(){
+async function enviarPedido(){
   var nome = ($("nomeCliente").value || "").trim();
   var whats = ($("whatsCliente").value || "").replace(/\D/g, "");
   var erro = $("erroCheckout");
@@ -761,7 +764,7 @@ function enviarPedido(){
     etapaMensagem: 0
   };
   try {
-    enviarPedidoCozinha(pedidoAtual);
+    await enviarPedidoCozinha(pedidoAtual);
   } catch (e) {
     console.error("Não foi possível enviar o pedido para a cozinha.", e);
     return falhar("Não foi possível enviar o pedido para a cozinha. Tente novamente.");

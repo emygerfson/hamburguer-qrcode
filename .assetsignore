@@ -1,0 +1,7 @@
+worker.js
+wrangler.toml
+.assetsignore
+.git/
+.wrangler/
+QR-Codes-Mesas/
+QR-Codes-Mesas-Cloudflare/

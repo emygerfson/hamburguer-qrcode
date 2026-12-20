@@ -360,6 +360,7 @@ var pedidos = [], historico = [], proximoNumero = 1048, poolIdx = 0, poolMesaIdx
 var filtroOrigem = "todos";   /* todos | mesa | entrega | retirada */
 var somLigado = CONFIG.cozinha.somNovoPedido, audioCtx = null, toastTimer = null;
 var CHAVE_FILA_COZINHA = "pedidos-cozinha-v1";
+var filaEmProcessamento = false;
 
 function $(id){ return document.getElementById(id); }
 function dinheiro(v){ return "R$ " + v.toFixed(2).replace(".", ","); }
@@ -432,10 +433,7 @@ function avisarCliente(pedido, etapa){
 /* ---------- pedidos ---------- */
 function novoPedido(dados, etapa, minAtras){
   var agora = Date.now();
-  if (dados.id){
-    var existente = pedidos.concat(historico).filter(function(p){ return p.pedidoId === dados.id; })[0];
-    if (existente) return existente;
-  }
+  if (dados.id && pedidos.concat(historico).some(function(p){ return p.pedidoId === dados.id; })) return null;
   var numero = dados.numero
     ? parseInt(String(dados.numero).replace(/\D/g, ""), 10)
     : proximoNumero++;
@@ -452,19 +450,35 @@ function novoPedido(dados, etapa, minAtras){
   pedidos.push(p);
   return p;
 }
-function processarFilaCozinha(){
+async function processarFilaCozinha(){
+  if (filaEmProcessamento) return;
+  filaEmProcessamento = true;
   try {
-    var fila = JSON.parse(localStorage.getItem(CHAVE_FILA_COZINHA) || "[]");
+    var resposta = await fetch("/api/pedidos", { cache: "no-store" });
+    if (!resposta.ok) throw new Error("Não foi possível consultar a fila.");
+    var fila = await resposta.json();
     if (!Array.isArray(fila)) throw new Error("A fila de pedidos da cozinha está inválida.");
     if (!fila.length) return;
+    var ids = [];
     fila.forEach(function(dados){
       var p = novoPedido(dados, 0, 0);
-      if (p.pedidoId === dados.id) anunciarNovoPedido(p);
+      if (p) {
+        ids.push(dados.id);
+        anunciarNovoPedido(p);
+      }
     });
-    localStorage.removeItem(CHAVE_FILA_COZINHA);
+    if (ids.length){
+      await fetch("/api/pedidos", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids: ids })
+      });
+    }
   } catch (e) {
     console.error("Não foi possível carregar os pedidos enviados pelo cardápio.", e);
     mostrarToast("⚠️ Não foi possível carregar os pedidos enviados pelo cardápio.");
+  } finally {
+    filaEmProcessamento = false;
   }
 }
 function semearExemplos(){
@@ -711,6 +725,9 @@ function bloquear(){
     if (e.key === CHAVE_FILA_COZINHA && $("gate").style.display === "none")
       processarFilaCozinha();
   });
+  setInterval(function(){
+    if ($("gate").style.display === "none") processarFilaCozinha();
+  }, 3000);
   $("filtros").addEventListener("click", function(e){
     var b = e.target.closest("[data-filtro]"); if (!b) return;
     filtroOrigem = b.getAttribute("data-filtro");

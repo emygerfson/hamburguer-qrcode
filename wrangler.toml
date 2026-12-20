@@ -1,0 +1,12 @@
+name = "hamburguer-qrcode"
+main = "worker.js"
+compatibility_date = "2026-12-20"
+account_id = "e20558bf770eea9a991b99eafd65e267"
+
+[assets]
+directory = "."
+run_worker_first = ["/api/*"]
+
+[[kv_namespaces]]
+binding = "PEDIDOS_KV"
+id = "c19d3288762f4264aaf2eb5bb4024843"
