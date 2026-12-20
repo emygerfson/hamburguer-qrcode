@@ -242,6 +242,7 @@
   <div class="inner" id="confirmacaoConteudo"></div>
 </section>
 
+<script src="supabase-config.js"></script>
 <script>
 /* =====================================================================
    CONFIGURAÇÃO DO CLIENTE — troque SÓ este bloco para outro cliente.
@@ -473,6 +474,34 @@ function montarCabecalho(){
 
 /* ---------- cardápio ---------- */
 var categoriaAtiva = "Todas";
+async function carregarProdutosSupabase(){
+  if (!window.SUPABASE_CONFIG) return false;
+  var c = window.SUPABASE_CONFIG;
+  var resposta = await fetch(c.url + "/rest/v1/produtos?select=id,nome,descricao,preco,categoria,foto_url,ponto_carne&ativo=eq.true&order=categoria.asc,nome.asc", {
+    headers: {
+      "apikey": c.anonKey,
+      "Authorization": "Bearer " + c.anonKey
+    }
+  });
+  if (!resposta.ok) throw new Error("Não foi possível carregar os produtos do Supabase.");
+  var produtos = await resposta.json();
+  if (!Array.isArray(produtos) || !produtos.length) return false;
+  var porCategoria = {};
+  produtos.forEach(function(p){
+    if (!porCategoria[p.categoria]) porCategoria[p.categoria] = [];
+    porCategoria[p.categoria].push({
+      nome: p.nome,
+      descricao: p.descricao || "",
+      preco: Number(p.preco),
+      foto: p.foto_url || "",
+      pontoCarne: p.ponto_carne
+    });
+  });
+  CONFIG.cardapio.categorias = Object.keys(porCategoria).map(function(nome){
+    return { nome: nome, itens: porCategoria[nome] };
+  });
+  return true;
+}
 function montarChips(){
   var nomes = ["Todas"].concat(CONFIG.cardapio.categorias.map(function(c){return c.nome;}));
   $("chips").innerHTML = nomes.map(function(n){
@@ -865,8 +894,13 @@ function montarSimuladorMesa(){
 /* ---------- início ---------- */
 montarCabecalho();
 montarSimuladorMesa();
-montarChips();
-montarCardapio();
+$("cardapio").innerHTML = '<p class="vazio">Carregando cardápio…</p>';
+carregarProdutosSupabase().catch(function(e){
+  console.error("Falha ao carregar produtos do Supabase. Usando cardápio local.", e);
+}).then(function(){
+  montarChips();
+  montarCardapio();
+});
 $("busca").addEventListener("input", montarCardapio);
 setInterval(montarCabecalho, 60000); /* atualiza aberto/fechado */
 </script>

@@ -3,5 +3,6 @@ wrangler.toml
 .assetsignore
 .git/
 .wrangler/
+supabase-admin.sql
 QR-Codes-Mesas/
 QR-Codes-Mesas-Cloudflare/

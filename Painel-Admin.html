@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Painel Admin - Produtos</title>
+  <style>
+    :root{font-family:Arial,sans-serif;color:#222;background:#f4f2ee}
+    *{box-sizing:border-box}body{margin:0}button,input,textarea,select{font:inherit}
+    .wrap{max-width:1100px;margin:auto;padding:24px}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:24px}
+    h1,h2{margin:0}.card{background:#fff;border-radius:16px;padding:22px;box-shadow:0 5px 24px #0001;margin-bottom:20px}
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.campo{display:flex;flex-direction:column;gap:6px}
+    label{font-weight:700;font-size:14px}input,textarea,select{width:100%;border:1px solid #ddd;border-radius:10px;padding:11px;background:#fff}
+    textarea{min-height:86px;resize:vertical}.check{display:flex;align-items:center;gap:8px}.check input{width:auto}
+    button{border:0;border-radius:10px;padding:11px 16px;background:#d62828;color:#fff;font-weight:700;cursor:pointer}
+    button.sec{background:#555}button.danger{background:#b71818}button:disabled{opacity:.55;cursor:not-allowed}
+    .acoes{display:flex;gap:10px;flex-wrap:wrap}.erro,.ok{padding:11px;border-radius:9px;margin:12px 0}
+    .erro{background:#ffe1e1;color:#8c1111}.ok{background:#dcf8e2;color:#17632a}.hidden{display:none}
+    .login{max-width:440px;margin:10vh auto}.lista{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:16px}
+    .produto{border:1px solid #ddd;border-radius:13px;padding:14px;background:#fff}.produto img{width:100%;height:150px;object-fit:cover;border-radius:9px;background:#eee}
+    .produto h3{margin:10px 0 5px}.produto p{margin:5px 0;color:#555}.produto .preco{font-size:20px;font-weight:800;color:#b91c1c}
+    .produto .status{display:inline-block;padding:4px 8px;border-radius:99px;background:#eee;font-size:12px}.produto .status.ativo{background:#d8f4df;color:#17632a}
+    .muted{color:#666}.foto-atual{max-width:220px;border-radius:10px;margin-top:8px}
+    @media(max-width:680px){.wrap{padding:14px}.grid{grid-template-columns:1fr}.top{align-items:flex-start;flex-direction:column}}
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <section id="telaLogin" class="card login">
+      <h1>Painel administrativo</h1>
+      <p class="muted">Acesse com o e-mail administrador cadastrado no Supabase.</p>
+      <form id="formLogin">
+        <div class="campo"><label for="email">E-mail</label><input id="email" type="email" required value="emy.silva1404@gmail.com"></div>
+        <div class="campo" style="margin-top:12px"><label for="senha">Senha</label><input id="senha" type="password" required minlength="6"></div>
+        <div class="acoes" style="margin-top:16px"><button type="submit">Entrar</button><button type="button" class="sec" id="btnCriarConta">Criar conta admin</button></div>
+      </form>
+      <div id="msgLogin"></div>
+    </section>
+
+    <section id="telaAdmin" class="hidden">
+      <div class="top"><div><h1>Cadastro de produtos</h1><p class="muted" id="adminEmail"></p></div><button class="sec" id="btnSair">Sair</button></div>
+      <section class="card">
+        <h2 id="tituloForm">Novo produto</h2>
+        <form id="formProduto" style="margin-top:16px">
+          <input type="hidden" id="produtoId">
+          <div class="grid">
+            <div class="campo"><label for="nome">Nome</label><input id="nome" required></div>
+            <div class="campo"><label for="categoria">Categoria</label><select id="categoria" required>
+              <option value="">Selecione uma categoria</option>
+              <option value="Burgers">Burgers</option>
+              <option value="Acompanhamentos">Acompanhamentos</option>
+              <option value="Bebidas e Sobremesas">Bebidas e Sobremesas</option>
+            </select></div>
+            <div class="campo"><label for="preco">Preço (R$)</label><input id="preco" type="number" min="0" step="0.01" required></div>
+            <div class="campo"><label for="foto">Foto</label><input id="foto" type="file" accept="image/png,image/jpeg,image/webp"></div>
+            <div class="campo" style="grid-column:1/-1"><label for="descricao">Descrição</label><textarea id="descricao"></textarea></div>
+            <label class="check"><input id="ativo" type="checkbox" checked> Produto ativo no cardápio</label>
+            <label class="check"><input id="pontoCarne" type="checkbox"> Permitir escolha do ponto da carne</label>
+          </div>
+          <img id="fotoAtual" class="foto-atual hidden" alt="Foto atual do produto">
+          <div class="acoes" style="margin-top:18px"><button type="submit" id="btnSalvar">Salvar produto</button><button type="button" class="sec hidden" id="btnCancelar">Cancelar edição</button></div>
+        </form>
+        <div id="msgProduto"></div>
+      </section>
+      <section class="card">
+        <div class="top"><h2>Produtos cadastrados</h2><div class="acoes"><button class="sec" id="btnImportar">Importar produtos do index</button><button class="sec" id="btnAtualizar">Atualizar</button></div></div>
+        <div id="listaProdutos" class="lista"></div>
+      </section>
+    </section>
+  </main>
+  <script src="supabase-config.js"></script>
+  <script>
+  var config = window.SUPABASE_CONFIG;
+  var sessao = null;
+  var produtos = [];
+  var $ = function(id){ return document.getElementById(id); };
+
+  function mensagem(el, texto, tipo){
+    el.className = tipo || "erro";
+    el.textContent = texto;
+  }
+  function cabecalhos(token){
+    return {
+      "apikey": config.anonKey,
+      "Authorization": "Bearer " + (token || config.anonKey),
+      "Content-Type": "application/json"
+    };
+  }
+  async function requisicao(url, opcoes){
+    var resposta = await fetch(url, opcoes);
+    var texto = await resposta.text();
+    var dados = texto ? JSON.parse(texto) : null;
+    if (!resposta.ok) throw new Error(dados && (dados.msg || dados.message || dados.error_description) || "Erro no Supabase.");
+    return dados;
+  }
+  async function entrar(email, senha){
+    var dados = await requisicao(config.url + "/auth/v1/token?grant_type=password", {
+      method:"POST", headers:cabecalhos(), body:JSON.stringify({ email:email, password:senha })
+    });
+    sessao = dados;
+    sessionStorage.setItem("supabase-admin-session", JSON.stringify(dados));
+    await verificarAdmin();
+  }
+  async function criarConta(email, senha){
+    var dados = await requisicao(config.url + "/auth/v1/signup", {
+      method:"POST", headers:cabecalhos(), body:JSON.stringify({ email:email, password:senha })
+    });
+    if (!dados.access_token) return "Conta criada. Confirme o e-mail e depois faça login.";
+    sessao = dados;
+    sessionStorage.setItem("supabase-admin-session", JSON.stringify(dados));
+    await verificarAdmin();
+    return "Conta criada e acesso liberado.";
+  }
+  async function verificarAdmin(){
+    var dados = await requisicao(config.url + "/rest/v1/admins?select=user_id&user_id=eq." + sessao.user.id, {
+      headers:cabecalhos(sessao.access_token)
+    });
+    if (!dados.length) throw new Error("Este usuário não é administrador.");
+    $("telaLogin").classList.add("hidden");
+    $("telaAdmin").classList.remove("hidden");
+    $("adminEmail").textContent = sessao.user.email;
+    await carregarProdutos();
+  }
+  function sair(){
+    sessao = null;
+    sessionStorage.removeItem("supabase-admin-session");
+    $("telaAdmin").classList.add("hidden");
+    $("telaLogin").classList.remove("hidden");
+  }
+  async function carregarProdutos(){
+    $("listaProdutos").textContent = "Carregando...";
+    produtos = await requisicao(config.url + "/rest/v1/produtos?select=*&order=categoria.asc,nome.asc", {
+      headers:cabecalhos(sessao.access_token)
+    });
+    renderizarProdutos();
+  }
+  async function importarProdutosIniciais(){
+    var botao = $("btnImportar");
+    botao.disabled = true;
+    try {
+      var resposta = await fetch("/index.html", { cache:"no-store" });
+      if (!resposta.ok) throw new Error("Não foi possível abrir o index.");
+      var html = await resposta.text();
+      var match = html.match(/const CONFIG = ([\s\S]*?)\n};\n/);
+      if (!match) throw new Error("Não foi possível localizar o cardápio do index.");
+      var configIndex = new Function("return " + match[1] + "}")();
+      var categorias = configIndex.cardapio.categorias;
+      var existentes = await requisicao(config.url + "/rest/v1/produtos?select=id,nome,categoria", {
+        headers:cabecalhos(sessao.access_token)
+      });
+      var importados = 0;
+      var atualizados = 0;
+      for (var ci = 0; ci < categorias.length; ci++){
+        var categoria = categorias[ci];
+        for (var ii = 0; ii < categoria.itens.length; ii++){
+          var item = categoria.itens[ii];
+          var dados = {
+            nome:item.nome,
+            descricao:item.descricao || "",
+            preco:Number(item.preco),
+            categoria:categoria.nome,
+            foto_url:item.foto || null,
+            ativo:true,
+            ponto_carne:Boolean(item.pontoCarne)
+          };
+          var atual = existentes.filter(function(p){
+            return p.nome === dados.nome && p.categoria === dados.categoria;
+          })[0];
+          if (atual){
+            await requisicao(config.url + "/rest/v1/produtos?id=eq." + atual.id, {
+              method:"PATCH",
+              headers:cabecalhos(sessao.access_token),
+              body:JSON.stringify(dados)
+            });
+            atualizados++;
+          } else {
+            await requisicao(config.url + "/rest/v1/produtos", {
+              method:"POST",
+              headers:Object.assign(cabecalhos(sessao.access_token), {"Prefer":"return=representation"}),
+              body:JSON.stringify(dados)
+            });
+            importados++;
+          }
+        }
+      }
+      mensagem($("msgProduto"), importados + " produtos importados e " + atualizados + " atualizados.", "ok");
+      await carregarProdutos();
+    } catch (erro) {
+      mensagem($("msgProduto"), erro.message);
+    } finally {
+      botao.disabled = false;
+    }
+  }
+  function renderizarProdutos(){
+    $("listaProdutos").innerHTML = "";
+    if (!produtos.length){
+      $("listaProdutos").innerHTML = '<p class="muted">Nenhum produto cadastrado.</p>';
+      return;
+    }
+    produtos.forEach(function(p){
+      var artigo = document.createElement("article");
+      artigo.className = "produto";
+      artigo.innerHTML =
+        (p.foto_url ? '<img src="' + esc(p.foto_url) + '" alt="' + esc(p.nome) + '">' : "") +
+        '<h3>' + esc(p.nome) + '</h3><p>' + esc(p.categoria) + '</p><p>' + esc(p.descricao || "") + '</p>' +
+        '<p class="preco">R$ ' + Number(p.preco).toFixed(2).replace(".", ",") + '</p>' +
+        '<span class="status ' + (p.ativo ? "ativo" : "") + '">' + (p.ativo ? "Ativo" : "Inativo") + '</span>' +
+        '<div class="acoes" style="margin-top:14px"><button type="button" data-editar="' + p.id + '">Editar</button>' +
+        '<button type="button" class="danger" data-excluir="' + p.id + '">Excluir</button></div>';
+      artigo.querySelector("[data-editar]").onclick = function(){ editarProduto(p.id); };
+      artigo.querySelector("[data-excluir]").onclick = function(){ excluirProduto(p.id); };
+      $("listaProdutos").appendChild(artigo);
+    });
+  }
+  function esc(v){
+    return String(v || "").replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});
+  }
+  function editarProduto(id){
+    var p = produtos.filter(function(x){ return x.id === id; })[0];
+    if (!p) return;
+    $("produtoId").value = p.id;
+    $("nome").value = p.nome;
+    $("categoria").value = p.categoria;
+    $("preco").value = p.preco;
+    $("descricao").value = p.descricao || "";
+    $("ativo").checked = p.ativo;
+    $("pontoCarne").checked = p.ponto_carne;
+    $("tituloForm").textContent = "Editar produto";
+    $("btnCancelar").classList.remove("hidden");
+    $("fotoAtual").classList.toggle("hidden", !p.foto_url);
+    if (p.foto_url) $("fotoAtual").src = p.foto_url;
+    window.scrollTo({ top:0, behavior:"smooth" });
+  }
+  function limparFormulario(){
+    $("formProduto").reset();
+    $("produtoId").value = "";
+    $("ativo").checked = true;
+    $("tituloForm").textContent = "Novo produto";
+    $("btnCancelar").classList.add("hidden");
+    $("fotoAtual").classList.add("hidden");
+  }
+  async function enviarFoto(arquivo){
+    if (!arquivo) return null;
+    var nome = Date.now() + "-" + arquivo.name.replace(/[^a-zA-Z0-9._-]/g,"-");
+    var resposta = await fetch(config.url + "/storage/v1/object/produtos/" + nome, {
+      method:"POST",
+      headers:{
+        "apikey":config.anonKey,
+        "Authorization":"Bearer " + sessao.access_token,
+        "Content-Type":arquivo.type,
+        "x-upsert":"true"
+      },
+      body:arquivo
+    });
+    if (!resposta.ok) throw new Error("Não foi possível enviar a foto.");
+    return config.url + "/storage/v1/object/public/produtos/" + nome;
+  }
+  async function salvarProduto(e){
+    e.preventDefault();
+    var botao = $("btnSalvar");
+    botao.disabled = true;
+    try {
+      var id = $("produtoId").value;
+      var atual = produtos.filter(function(p){ return p.id === id; })[0];
+      var foto = await enviarFoto($("foto").files[0]);
+      var dados = {
+        nome:$("nome").value.trim(),
+        categoria:$("categoria").value.trim(),
+        preco:Number($("preco").value),
+        descricao:$("descricao").value.trim(),
+        ativo:$("ativo").checked,
+        ponto_carne:$("pontoCarne").checked
+      };
+      if (foto) dados.foto_url = foto;
+      var url = config.url + "/rest/v1/produtos" + (id ? "?id=eq." + id : "");
+      await requisicao(url, {
+        method:id ? "PATCH" : "POST",
+        headers:Object.assign(cabecalhos(sessao.access_token), {"Prefer":"return=representation"}),
+        body:JSON.stringify(dados)
+      });
+      mensagem($("msgProduto"), id ? "Produto atualizado." : "Produto cadastrado.", "ok");
+      limparFormulario();
+      await carregarProdutos();
+    } catch (erro) {
+      mensagem($("msgProduto"), erro.message);
+    } finally {
+      botao.disabled = false;
+    }
+  }
+  async function excluirProduto(id){
+    if (!confirm("Excluir este produto?")) return;
+    try {
+      await requisicao(config.url + "/rest/v1/produtos?id=eq." + id, {
+        method:"DELETE", headers:cabecalhos(sessao.access_token)
+      });
+      await carregarProdutos();
+    } catch (erro) {
+      mensagem($("msgProduto"), erro.message);
+    }
+  }
+
+  $("formLogin").onsubmit = async function(e){
+    e.preventDefault();
+    try {
+      await entrar($("email").value.trim(), $("senha").value);
+    } catch (erro) {
+      mensagem($("msgLogin"), erro.message);
+    }
+  };
+  $("btnCriarConta").onclick = async function(){
+    try {
+      var resultado = await criarConta($("email").value.trim(), $("senha").value);
+      mensagem($("msgLogin"), resultado, "ok");
+    } catch (erro) {
+      mensagem($("msgLogin"), erro.message);
+    }
+  };
+  $("btnSair").onclick = sair;
+  $("btnAtualizar").onclick = carregarProdutos;
+  $("btnImportar").onclick = importarProdutosIniciais;
+  $("btnCancelar").onclick = limparFormulario;
+  $("formProduto").onsubmit = salvarProduto;
+
+  try {
+    var salvo = sessionStorage.getItem("supabase-admin-session");
+    if (salvo){
+      sessao = JSON.parse(salvo);
+      verificarAdmin().catch(function(){ sair(); });
+    }
+  } catch (e) {
+    sair();
+  }
+  </script>
+</body>
+</html>
